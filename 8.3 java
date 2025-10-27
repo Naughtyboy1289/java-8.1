@@ -1,0 +1,90 @@
+// server.js
+const mongoose = require('mongoose');
+
+// ✅ Connect to MongoDB
+mongoose.connect('mongodb://127.0.0.1:27017/ecommerceDB', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => console.log('✅ MongoDB connected successfully'))
+.catch(err => console.error('❌ MongoDB connection failed:', err));
+
+// 🧱 Define Schema for Variants (nested documents)
+const variantSchema = new mongoose.Schema({
+  color: String,
+  size: String,
+  stock: Number,
+});
+
+// 🧱 Define Schema for Products (main document)
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: Number,
+  category: String,
+  variants: [variantSchema], // nested array of variants
+});
+
+// 🧩 Create Product Model
+const Product = mongoose.model('Product', productSchema);
+
+// 🚀 Function to insert sample data
+async function insertSampleData() {
+  await Product.deleteMany(); // clear existing documents
+
+  const products = [
+    {
+      name: "T-Shirt",
+      price: 499,
+      category: "Clothing",
+      variants: [
+        { color: "Red", size: "M", stock: 50 },
+        { color: "Blue", size: "L", stock: 30 },
+      ],
+    },
+    {
+      name: "Sneakers",
+      price: 2999,
+      category: "Footwear",
+      variants: [
+        { color: "White", size: "9", stock: 20 },
+        { color: "Black", size: "10", stock: 15 },
+      ],
+    },
+    {
+      name: "Smart Watch",
+      price: 4999,
+      category: "Electronics",
+      variants: [
+        { color: "Black", size: "Standard", stock: 10 },
+        { color: "Silver", size: "Standard", stock: 5 },
+      ],
+    },
+  ];
+
+  await Product.insertMany(products);
+  console.log('✅ Sample products inserted');
+}
+
+// 🔍 Function to demonstrate queries
+async function runQueries() {
+  console.log('\n📦 All Products:');
+  console.log(await Product.find());
+
+  console.log('\n👕 Products in Clothing Category:');
+  console.log(await Product.find({ category: 'Clothing' }));
+
+  console.log('\n🎨 Projecting only Variant Details:');
+  console.log(await Product.find({}, { name: 1, variants: 1, _id: 0 }));
+
+  console.log('\n🔍 Products that have Red Variant:');
+  console.log(await Product.find({ 'variants.color': 'Red' }));
+}
+
+// 🧠 Main Function
+async function main() {
+  await insertSampleData();
+  await runQueries();
+  mongoose.connection.close();
+}
+
+main();
